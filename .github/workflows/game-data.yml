@@ -2,7 +2,7 @@ name: Game data
 
 on:
   schedule:
-    - cron: '41 * * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
