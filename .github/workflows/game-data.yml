@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: game-data
@@ -30,3 +31,10 @@ jobs:
             exit 0
           fi
           python .github/scripts/copy_game_data.py "$SOURCE_URL" "$GITHUB_REPOSITORY"
+      - name: Keep the hourly schedule switched on
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub turns off schedules in a repo with no commits for 60 days; enabling resets that.
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/game-data.yml/enable" || echo "::warning::Could not refresh the schedule"
