@@ -23,10 +23,10 @@ jobs:
       - name: Copy the server's newest files to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          CATALOG_URL: ${{ vars.FIELD_GUIDE_CATALOG_URL }}
+          SOURCE_URL: ${{ secrets.SOURCE_URL }}
         run: |
-          if [[ -z $CATALOG_URL ]]; then
-            echo "::notice::No FIELD_GUIDE_CATALOG_URL: there is nothing to copy."
+          if [[ -z $SOURCE_URL ]]; then
+            echo "::notice::No SOURCE_URL: there is nothing to copy."
             exit 0
           fi
-          python .github/scripts/copy_game_data.py "$CATALOG_URL" "$GITHUB_REPOSITORY"
+          python .github/scripts/copy_game_data.py "$SOURCE_URL" "$GITHUB_REPOSITORY"

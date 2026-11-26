@@ -30,7 +30,8 @@ AGENT = {'User-Agent': 'data-copy'}
 
 def check_pack(path):
     with zipfile.ZipFile(path) as pack:
-        if pack.testzip() is not None or json.loads(pack.read('field-guide-pack.json')).get('format') != 1:
+        manifest = next((n for n in pack.namelist() if n.endswith('-pack.json') and '/' not in n), None)
+        if pack.testzip() is not None or not manifest or json.loads(pack.read(manifest)).get('format') != 1:
             raise SystemExit('the server\'s game-data pack is damaged or not a data pack')
 
 
@@ -183,7 +184,7 @@ def copy_art(base, release, work, before, head, fetch):
 
 if __name__ == '__main__':
     catalog, repo = sys.argv[1:3]
-    if not re.fullmatch(r'https://[^/]+/v1/field-guide/catalog\.json\.gz', catalog):
-        raise SystemExit('FIELD_GUIDE_CATALOG_URL must end in /catalog.json.gz')
+    if not re.fullmatch(r'https://[^\s]+/catalog\.json\.gz', catalog):
+        raise SystemExit('SOURCE_URL must be an https address ending in /catalog.json.gz')
     with tempfile.TemporaryDirectory() as work:
         copy(catalog.rsplit('/', 1)[0], Release(repo), Path(work))
