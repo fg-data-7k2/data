@@ -2,7 +2,7 @@ name: Game data
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '41 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - name: Copy the server's newest files to the release
@@ -38,29 +38,3 @@ jobs:
         run: |
           # GitHub turns off schedules in a repo with no commits for 60 days; enabling resets that.
           gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/game-data.yml/enable" || echo "::warning::Could not refresh the schedule"
-
-  # GitHub has never started this repo's schedule, so each run also queues the next one about an
-  # hour later. A dispatch from github.token is allowed to start a run. The chain stops by itself
-  # once real scheduled runs appear, and never forks: it skips when another run is already waiting.
-  next:
-    needs: copy
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: Wait, then start the next copy
-        run: |
-          sleep 3300
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/game-data.yml/runs?per_page=30")
-          since=$(date -u -d '-3 hours' +%FT%TZ)
-          if jq -e --arg s "$since" '[.workflow_runs[] | select(.event == "schedule" and .created_at > $s)] | length > 0' <<<"$runs" >/dev/null; then
-            echo "The hourly schedule is running; no need to chain."
-            exit 0
-          fi
-          if jq -e --argjson me "$GITHUB_RUN_ID" '[.workflow_runs[] | select(.id != $me and (.status == "queued" or .status == "in_progress" or .status == "waiting"))] | length > 0' <<<"$runs" >/dev/null; then
-            echo "Another run is already waiting."
-            exit 0
-          fi
-          gh workflow run game-data.yml --repo "$GITHUB_REPOSITORY" --ref main
